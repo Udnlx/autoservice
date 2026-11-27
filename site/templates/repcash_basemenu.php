@@ -26,12 +26,39 @@ if ($operator == 'no_operator' || $page_access == false) {
 
 <?php    
 } else {
-    $menu = '
-        <a class="uk-margin-small uk-button uk-button-default" href="">Наличный расчет</a>
-        <a class="uk-margin-small uk-button uk-button-default" href="">Безналичный расчет</a>
-        <a class="uk-margin-small uk-button uk-button-default" href="">Карта</a>
-        <a class="uk-margin-small uk-button uk-button-default" href="/">На главную</a>
-    ';
+    if (!function_exists('cashMenuClean')) {
+        function cashMenuClean($value) {
+            return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+        }
+    }
+    if (!function_exists('cashMenuMoney')) {
+        function cashMenuMoney($value) {
+            return number_format((float)$value, 2, ',', ' ');
+        }
+    }
+    $cash_paths = [
+        '/kassa/nalichnyi-raschet/'    => 'Наличный расчет',
+        '/kassa/beznalichnyi-raschet/' => 'Безналичный расчет',
+        '/kassa/karta/'                => 'Карта',
+    ];
+    $menu = '';
+    foreach ($cash_paths as $cash_path => $cash_fallback_title) {
+        $cashPage = $pages->get($cash_path);
+        $cash_label   = $cash_fallback_title;
+        $cash_remains = null;
+        if ($cashPage->id && $cashPage->template == 'repcash_cash') {
+            $cash_label   = $cashPage->title;
+            $cash_remains = (float)$cashPage->getUnformatted('cash_remains');
+        }
+        $menu .= '<a class="uk-margin-small uk-button uk-button-default cash-menu-btn" href="' . cashMenuClean($cash_path) . '">'
+               . '<span class="cash-menu-name">' . cashMenuClean($cash_label) . '</span>';
+        if ($cash_remains !== null) {
+            $menu .= '<span class="cash-menu-sum' . ($cash_remains < 0 ? ' cash-menu-sum-minus' : '') . '">'
+                   . cashMenuMoney($cash_remains) . ' &#8381;</span>';
+        }
+        $menu .= '</a>';
+    }
+    $menu .= '<a class="uk-margin-small uk-button uk-button-default" href="/">На главную</a>';
 ?>
 
 <div id="content" style="max-width: 700px;">

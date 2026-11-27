@@ -810,6 +810,143 @@ body > .uk-padding-small.uk-container.uk-flex.uk-flex-column.uk-flex-middle p {
 
 
 
+/* ===== ЖУРНАЛ ОПЕРАЦИЙ КАССЫ ===== */
+.cash-journal {
+    margin-top: 24px;
+    border-top: 1px solid #e5e5e5;
+    padding-top: 16px;}
+.cash-journal-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;}
+.cash-journal-title {
+    font-size: 1.05em;
+    font-weight: 600;
+    color: #333;}
+.cash-journal-count {
+    font-size: 0.8em;
+    color: #999;}
+.cash-journal-empty {
+    padding: 18px 14px;
+    text-align: center;
+    font-size: 0.9em;
+    color: #999;
+    background: #fafafa;
+    border: 1px dashed #e0e0e0;
+    border-radius: 6px;}
+.cash-journal-list {
+    max-height: 500px;
+    overflow-y: auto;
+    padding-right: 4px;}
+.cash-journal-list::-webkit-scrollbar {
+    width: 6px;}
+.cash-journal-list::-webkit-scrollbar-thumb {
+    background: #d5d5d5;
+    border-radius: 3px;}
+.cash-op {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    background: #fff;
+    border: 1px solid #ececec;
+    border-left: 3px solid #ccc;
+    border-radius: 6px;}
+.cash-op-in {
+    border-left-color: #32d296;}
+.cash-op-out {
+    border-left-color: #f0506e;}
+.cash-op-badge {
+    flex: 0 0 auto;
+    min-width: 74px;
+    text-align: center;
+    padding: 3px 8px;
+    font-size: 0.72em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-radius: 4px;}
+.cash-op-in .cash-op-badge {
+    background: #e8faf2;
+    color: #1f9d6e;}
+.cash-op-out .cash-op-badge {
+    background: #fdecef;
+    color: #d6274a;}
+.cash-op-sum {
+    flex: 0 0 auto;
+    min-width: 120px;
+    font-size: 1em;
+    font-weight: 600;
+    white-space: nowrap;}
+.cash-op-in .cash-op-sum {
+    color: #1f9d6e;}
+.cash-op-out .cash-op-sum {
+    color: #d6274a;}
+.cash-op-date {
+    flex: 0 0 auto;
+    min-width: 86px;
+    font-size: 0.85em;
+    color: #777;
+    white-space: nowrap;}
+.cash-op-comment {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.88em;
+    color: #444;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;}
+.cash-op-operator {
+    flex: 0 0 auto;
+    font-size: 0.8em;
+    color: #999;
+    padding: 2px 8px;
+    background: #f5f5f5;
+    border-radius: 10px;
+    white-space: nowrap;}
+@media (max-width: 640px) {
+    .cash-op {
+        flex-wrap: wrap;
+        gap: 6px 10px;}
+    .cash-op-comment {
+        flex: 1 1 100%;
+        white-space: normal;}
+    .cash-op-date,
+    .cash-op-sum {
+        min-width: 0;}}
+/* ===== ЖУРНАЛ ОПЕРАЦИЙ КАССЫ ===== */
+
+/* ===== КНОПКИ КАСС С ОСТАТКАМИ ===== */
+.cash-menu-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;}
+.cash-menu-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;}
+.cash-menu-sum {
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: #1f9d6e;
+    white-space: nowrap;}
+.cash-menu-sum-minus {
+    color: #d6274a;}
+@media (max-width: 480px) {
+    .cash-menu-btn {
+        font-size: 0.9em;}
+    .cash-menu-sum {
+        font-size: 0.95em;}}
+/* ===== КНОПКИ КАСС С ОСТАТКАМИ ===== */
+
+
+
 /*Адаптив 700*/
 @media (max-width: 700px) {
     .uk-container {
