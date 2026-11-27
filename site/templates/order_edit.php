@@ -314,6 +314,91 @@ if ($operator == 'no_operator') {
                 }
                 // --- /ДВИЖЕНИЕ ПО СКЛАДУ ---
 
+                // --- ПРИХОД В КАССУ ПРИ ЗАВЕРШЕНИИ ЗАКАЗА ---
+                if ($order_status === 'Завершена' && $total_price > 0) {
+
+                    if (!function_exists('cashPayNorm')) {
+                        function cashPayNorm($value) {
+                            $value = mb_strtolower(trim((string)$value), 'UTF-8');
+                            $value = str_replace('ё', 'е', $value);
+                            $value = preg_replace('/\s+/u', ' ', $value);
+                            return $value;
+                        }
+                    }
+
+                    $pay_norm  = cashPayNorm($payment_type);
+                    $cashPage  = null;
+
+                    foreach ($pages->find("template=repcash_cash, limit=50") as $cashRef) {
+                        if (cashPayNorm($cashRef->title) === $pay_norm) {
+                            $cashPage = $cashRef;
+                            break;
+                        }
+                    }
+
+                    // Касса под такой способ оплаты не нашлась — молча пропускаем
+                    if ($cashPage && $cashPage->id && $pay_norm !== '') {
+
+                        $cash_sum = round((float)$total_price, 2);
+
+                        // ФИО клиента для комментария.
+                        // Если поле клиента называется иначе — добавь его имя в список ниже.
+                        $client_name = '';
+                        foreach (['client', 'id_client', 'klient', 'id_klient'] as $client_field) {
+                            if (!$orderPage->template->hasField($client_field)) {
+                                continue;
+                            }
+                            $client_val = $orderPage->getUnformatted($client_field);
+
+                            if (is_object($client_val) && !empty($client_val->id)) {
+                                $client_name = (string)$client_val->title;
+                                break;
+                            }
+                            if (is_int($client_val) && $client_val > 0) {
+                                $client_page = $pages->get((int)$client_val);
+                                if ($client_page->id) {
+                                    $client_name = (string)$client_page->title;
+                                    break;
+                                }
+                            }
+                            if (is_string($client_val) && trim($client_val) !== '') {
+                                $client_name = trim($client_val);
+                                break;
+                            }
+                        }
+
+                        // 1. Увеличиваем остаток кассы
+                        $cash_remains_now = round((float)$cashPage->getUnformatted('cash_remains'), 2);
+                        $cash_remains_new = round($cash_remains_now + $cash_sum, 2);
+
+                        $cashPage->of(false);
+                        $cashPage->cash_remains = $cash_remains_new;
+                        $cashPage->save('cash_remains');
+
+                        // 2. Пишем операцию в журнал кассы
+                        $order_title = trim((string)$orderPage->title);
+                        if ($order_title === '') {
+                            $order_title = 'Заказ';
+                        }
+
+                        $op_comment = 'Оплата по заказ-наряду ' . $order_title . ' (' . (int)$order_id . ')';
+                        if ($client_name !== '') {
+                            $op_comment .= ' — ' . $client_name;
+                        }
+
+                        $pages->add('repcash_cashoperation', $cashPage->id, 'prihod-zakaz-' . (int)$order_id . '-' . time(), [
+                            'title'          => 'Приход ' . number_format($cash_sum, 2, ',', ' ') . ' ₽ — ' . date('d-m-Y'),
+                            'cash_id'        => $cashPage->id,
+                            'sum'            => $cash_sum,
+                            'type_operation' => 'Приход',
+                            'operator'       => $operator,
+                            'comment'        => $op_comment,
+                            'date'           => strtotime(date('Y-m-d')),
+                        ]);
+                    }
+                }
+                // --- /ПРИХОД В КАССУ ПРИ ЗАВЕРШЕНИИ ЗАКАЗА ---
+
                 $success = true;
             }
         }
