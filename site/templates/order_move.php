@@ -162,7 +162,7 @@ if ($operator == 'no_operator') {
             $selector .= ", auto%=" . $sanitizer->selectorValue($search_auto);
         }
     } else {
-        $selector .= ", limit=30";
+        $selector .= ", limit=60";
     }
 
     $orders_list = $pages->find($selector);
@@ -213,7 +213,7 @@ if ($operator == 'no_operator') {
                             <?php if ($is_search) { ?>
                                 Результаты поиска: найдено <?php echo count($orders_list); ?>
                             <?php } else { ?>
-                                Последние 30 записей
+                                Последние 60 записей
                             <?php } ?>
                         </div>
                     </div>
