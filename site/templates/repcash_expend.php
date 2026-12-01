@@ -27,10 +27,19 @@ if ($operator == 'no_operator' || $page_access == false) {
 
     $cash_id     = !empty($_POST['cash_id'])     ? (int)$_POST['cash_id']        : 0;
     $expend_sum  = !empty($_POST['expend_sum'])  ? (float)str_replace(',', '.', $_POST['expend_sum']) : 0;
-    $expense     = !empty($_POST['expense']) ? trim($_POST['expense'])   : '';
+    $expense_id  = !empty($_POST['expense'])     ? (int)$_POST['expense']        : 0;
     $expend_note = !empty($_POST['expend_note']) ? trim($_POST['expend_note'])   : '';
 
     $expend_sum = round($expend_sum, 2);
+
+    // Тип расхода: принимаем только существующую страницу шаблона expense.
+    // Селект легко подменить через инспектор — мусор отбрасываем.
+    if ($expense_id > 0) {
+        $expensePage = $pages->get("id=$expense_id, template=expense");
+        if (!$expensePage->id) {
+            $expense_id = 0;
+        }
+    }
 
     $success     = false;
     $cash_error  = false;
@@ -62,16 +71,21 @@ if ($operator == 'no_operator' || $page_access == false) {
                 $op_name  = 'rashod-' . time() . '-' . mt_rand(100, 999);
                 $op_title = 'Расход ' . number_format($expend_sum, 2, ',', ' ') . ' ₽ — ' . date('d-m-Y');
 
-                $pages->add('repcash_cashoperation', $cash_id, $op_name, [
+                $op_values = [
                     'title'          => $op_title,
                     'cash_id'        => $cash_id,
                     'sum'            => $expend_sum,
-                    'expense'        => $expense,
                     'type_operation' => 'Расход',
                     'operator'       => $operator,
                     'comment'        => $expend_note,
                     'date'           => $op_date,
-                ]);
+                ];
+
+                if ($expense_id > 0) {
+                    $op_values['expense'] = $expense_id;
+                }
+
+                $pages->add('repcash_cashoperation', $cash_id, $op_name, $op_values);
 
                 $success = true;
             }

@@ -906,6 +906,15 @@ body > .uk-padding-small.uk-container.uk-flex.uk-flex-column.uk-flex-middle p {
     background: #f5f5f5;
     border-radius: 10px;
     white-space: nowrap;}
+.cash-op-expense {
+    flex: 0 0 auto;
+    font-size: 0.78em;
+    font-weight: 600;
+    color: #7a5bd6;
+    padding: 2px 8px;
+    background: #f1edfd;
+    border-radius: 10px;
+    white-space: nowrap;}
 @media (max-width: 640px) {
     .cash-op {
         flex-wrap: wrap;
@@ -915,7 +924,9 @@ body > .uk-padding-small.uk-container.uk-flex.uk-flex-column.uk-flex-middle p {
         white-space: normal;}
     .cash-op-date,
     .cash-op-sum {
-        min-width: 0;}}
+        min-width: 0;}
+    .cash-op-expense {
+        font-size: 0.75em;}}
 /* ===== ЖУРНАЛ ОПЕРАЦИЙ КАССЫ ===== */
 
 /* ===== КНОПКИ КАСС С ОСТАТКАМИ ===== */

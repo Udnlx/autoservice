@@ -53,6 +53,21 @@ if ($operator == 'no_operator' || $page_access == false) {
 
     // --- Журнал последних 50 операций по этой кассе ---
     $cash_operations = $pages->find("parent={$page->id}, template=repcash_cashoperation, sort=-created, limit=50");
+
+    // --- Типы расхода из справочника PW ---
+    $expense_options = $pages->find("template=expense, sort=sort, limit=100");
+
+    // По умолчанию выбран «Общий», если он есть; иначе первый в списке
+    $expense_default_id = 0;
+    foreach ($expense_options as $expRef) {
+        if (mb_strtolower(trim((string)$expRef->title), 'UTF-8') === 'общий') {
+            $expense_default_id = (int)$expRef->id;
+            break;
+        }
+    }
+    if (!$expense_default_id && count($expense_options)) {
+        $expense_default_id = (int)$expense_options->first()->id;
+    }
 ?>
 
 <div id="content">
@@ -167,11 +182,23 @@ if ($operator == 'no_operator' || $page_access == false) {
                                     $op_date    = $op_date_ts > 0 ? date('d-m-Y', $op_date_ts) : date('d-m-Y', (int)$op->created);
                                     $op_comment = trim((string)$op->comment);
                                     $op_operator = trim((string)$op->operator);
+
+                                    // Тип расхода (PageReference) — только у расходов
+                                    $op_expense = '';
+                                    $op_expense_val = $op->expense;
+                                    if (is_object($op_expense_val) && !empty($op_expense_val->id)) {
+                                        $op_expense = trim((string)$op_expense_val->title);
+                                    } elseif (is_string($op_expense_val)) {
+                                        $op_expense = trim($op_expense_val);
+                                    }
                                 ?>
                                     <div class="cash-op<?php echo $op_is_in ? ' cash-op-in' : ' cash-op-out'; ?>">
                                         <div class="cash-op-badge"><?php echo cashClean($op_type !== '' ? $op_type : '—'); ?></div>
                                         <div class="cash-op-sum"><?php echo $op_is_in ? '+' : '−'; ?><?php echo cashClean($op_sum); ?> ₽</div>
                                         <div class="cash-op-date"><?php echo cashClean($op_date); ?></div>
+                                        <?php if ($op_expense !== '') { ?>
+                                            <div class="cash-op-expense" title="Тип расхода"><?php echo cashClean($op_expense); ?></div>
+                                        <?php } ?>
                                         <div class="cash-op-comment" title="<?php echo cashClean($op_comment); ?>">
                                             <?php echo $op_comment !== '' ? cashClean($op_comment) : '—'; ?>
                                         </div>
@@ -228,13 +255,22 @@ if ($operator == 'no_operator' || $page_access == false) {
 
                     <div class="uk-margin-small-top">
                         <label for="expense">Тип расхода</label>
-                        <select class="uk-select" id="expense" name="expense" required>
-                            <option value="Общий">Общий</option>
-                            <option value="Антикор">Антикор</option>
-                            <option value="Фильтры">Фильтры</option>
-                            <option value="Турбины">Турбины</option>
-                            <option value="АП">АП</option>
-                        </select>
+                        <?php if (count($expense_options)) { ?>
+                            <select class="uk-select" id="expense" name="expense" required>
+                                <?php foreach ($expense_options as $expRef) { ?>
+                                    <option value="<?php echo (int)$expRef->id; ?>" <?php echo ((int)$expRef->id === $expense_default_id) ? 'selected' : ''; ?>>
+                                        <?php echo cashClean($expRef->title); ?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                        <?php } else { ?>
+                            <select class="uk-select" id="expense" name="expense" disabled>
+                                <option value="">Справочник типов расхода пуст</option>
+                            </select>
+                            <div style="margin-top: 4px; font-size: 0.85em; color: #f0506e;">
+                                Добавьте типы расхода в разделе «Тип расхода»
+                            </div>
+                        <?php } ?>
                     </div>
 
                     <div class="uk-margin-small-top">
