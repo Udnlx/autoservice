@@ -27,6 +27,7 @@ if ($operator == 'no_operator' || $page_access == false) {
 
     $cash_id     = !empty($_POST['cash_id'])     ? (int)$_POST['cash_id']        : 0;
     $expend_sum  = !empty($_POST['expend_sum'])  ? (float)str_replace(',', '.', $_POST['expend_sum']) : 0;
+    $expense     = !empty($_POST['expense']) ? trim($_POST['expense'])   : '';
     $expend_note = !empty($_POST['expend_note']) ? trim($_POST['expend_note'])   : '';
 
     $expend_sum = round($expend_sum, 2);
@@ -65,6 +66,7 @@ if ($operator == 'no_operator' || $page_access == false) {
                     'title'          => $op_title,
                     'cash_id'        => $cash_id,
                     'sum'            => $expend_sum,
+                    'expense'        => $expense,
                     'type_operation' => 'Расход',
                     'operator'       => $operator,
                     'comment'        => $expend_note,

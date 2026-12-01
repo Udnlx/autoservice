@@ -227,6 +227,17 @@ if ($operator == 'no_operator' || $page_access == false) {
                     </div>
 
                     <div class="uk-margin-small-top">
+                        <label for="expense">Тип расхода</label>
+                        <select class="uk-select" id="expense" name="expense" required>
+                            <option value="Общий">Общий</option>
+                            <option value="Антикор">Антикор</option>
+                            <option value="Фильтры">Фильтры</option>
+                            <option value="Турбины">Турбины</option>
+                            <option value="АП">АП</option>
+                        </select>
+                    </div>
+
+                    <div class="uk-margin-small-top">
                         <label for="expend_note">Примечание</label>
                         <input class="uk-input" id="expend_note" type="text" name="expend_note" placeholder="Например: Закупка расходников" autocomplete="off">
                     </div>
