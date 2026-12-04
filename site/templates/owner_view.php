@@ -58,8 +58,13 @@ if ($operator == 'no_operator') {
         'type'    => $ownerPage->owner_type,
         'address' => $ownerPage->owner_address,
         'company' => $ownerPage->owner_company,
-        'inn'     => $ownerPage->owner_inn,
-        'notes'   => $ownerPage->owner_notes
+        'inn'      => $ownerPage->owner_inn,
+        'ogrn'     => $ownerPage->owner_ogrn,
+        'schet'    => $ownerPage->owner_schet,
+        'korschet' => $ownerPage->owner_korschet,
+        'bank'     => $ownerPage->owner_bank,
+        'bikbank'  => $ownerPage->owner_bikbank,
+        'notes'    => $ownerPage->owner_notes
     ];
 
     // Автомобили этого клиента
@@ -164,6 +169,37 @@ if ($operator == 'no_operator') {
                         </div>
                     </div>
 
+                    <!--БАНКОВСКИЕ РЕКВИЗИТЫ-->
+                    <div class="owner-form-sep">Банковские реквизиты</div>
+
+                    <div class="order-view-grid">
+                        <div class="order-info-box">
+                            <div class="order-info-label">ОГРН</div>
+                            <div class="order-info-value"><?php echo !empty($owner['ogrn']) ? ownerClean($owner['ogrn']) : '—'; ?></div>
+                        </div>
+
+                        <div class="order-info-box">
+                            <div class="order-info-label">Счёт</div>
+                            <div class="order-info-value"><?php echo !empty($owner['schet']) ? ownerClean($owner['schet']) : '—'; ?></div>
+                        </div>
+
+                        <div class="order-info-box">
+                            <div class="order-info-label">Кор. счёт</div>
+                            <div class="order-info-value"><?php echo !empty($owner['korschet']) ? ownerClean($owner['korschet']) : '—'; ?></div>
+                        </div>
+
+                        <div class="order-info-box">
+                            <div class="order-info-label">Банк</div>
+                            <div class="order-info-value"><?php echo !empty($owner['bank']) ? ownerClean($owner['bank']) : '—'; ?></div>
+                        </div>
+
+                        <div class="order-info-box">
+                            <div class="order-info-label">БИК банка</div>
+                            <div class="order-info-value"><?php echo !empty($owner['bikbank']) ? ownerClean($owner['bikbank']) : '—'; ?></div>
+                        </div>
+                    </div>
+                    <!--БАНКОВСКИЕ РЕКВИЗИТЫ-->
+
                     <!--АВТОМОБИЛИ КЛИЕНТА-->
                     <div class="uk-margin-small-top">
                         <div class="order-info-label">Автомобили</div>
@@ -257,6 +293,33 @@ if ($operator == 'no_operator') {
                     <div class="uk-margin-small-top">
                         <label for="owner_inn">ИНН</label>
                         <input class="uk-input" id="owner_inn" type="text" name="owner_inn" value="<?php echo ownerClean($owner['inn']); ?>" placeholder="10 или 12 цифр" autocomplete="off">
+                    </div>
+
+                    <div class="uk-margin-small-top">
+                        <label for="owner_ogrn">ОГРН</label>
+                        <input class="uk-input" id="owner_ogrn" type="text" name="owner_ogrn" value="<?php echo ownerClean($owner['ogrn']); ?>" placeholder="13 или 15 цифр" autocomplete="off">
+                    </div>
+
+                    <div class="owner-form-sep">Банковские реквизиты</div>
+
+                    <div class="uk-margin-small-top">
+                        <label for="owner_schet">Счёт</label>
+                        <input class="uk-input" id="owner_schet" type="text" name="owner_schet" value="<?php echo ownerClean($owner['schet']); ?>" placeholder="Например: 40702810000000000001" autocomplete="off">
+                    </div>
+
+                    <div class="uk-margin-small-top">
+                        <label for="owner_korschet">Кор. счёт</label>
+                        <input class="uk-input" id="owner_korschet" type="text" name="owner_korschet" value="<?php echo ownerClean($owner['korschet']); ?>" placeholder="Например: 30101810000000000000" autocomplete="off">
+                    </div>
+
+                    <div class="uk-margin-small-top">
+                        <label for="owner_bank">Банк</label>
+                        <input class="uk-input" id="owner_bank" type="text" name="owner_bank" value="<?php echo ownerClean($owner['bank']); ?>" placeholder="Например: ПАО Сбербанк" autocomplete="off">
+                    </div>
+
+                    <div class="uk-margin-small-top">
+                        <label for="owner_bikbank">БИК банка</label>
+                        <input class="uk-input" id="owner_bikbank" type="text" name="owner_bikbank" value="<?php echo ownerClean($owner['bikbank']); ?>" placeholder="9 цифр" autocomplete="off">
                     </div>
 
                     <div class="uk-margin-small-top">

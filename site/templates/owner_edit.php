@@ -32,6 +32,13 @@ if ($operator == 'no_operator') {
     $owner_inn     = !empty($_POST['owner_inn'])     ? trim($_POST['owner_inn'])     : '';
     $owner_notes   = !empty($_POST['owner_notes'])   ? trim($_POST['owner_notes'])   : '';
 
+    // Банковские реквизиты
+    $owner_ogrn     = !empty($_POST['owner_ogrn'])     ? trim($_POST['owner_ogrn'])     : '';
+    $owner_schet    = !empty($_POST['owner_schet'])    ? trim($_POST['owner_schet'])    : '';
+    $owner_korschet = !empty($_POST['owner_korschet']) ? trim($_POST['owner_korschet']) : '';
+    $owner_bank     = !empty($_POST['owner_bank'])     ? trim($_POST['owner_bank'])     : '';
+    $owner_bikbank  = !empty($_POST['owner_bikbank'])  ? trim($_POST['owner_bikbank'])  : '';
+
     $success = false;
 
     if ($owner_id && $owner_title && $owner_phone) {
@@ -49,6 +56,13 @@ if ($operator == 'no_operator') {
             $ownerPage->owner_company = $owner_company;
             $ownerPage->owner_inn     = $owner_inn;
             $ownerPage->owner_notes   = $owner_notes;
+
+            $ownerPage->owner_ogrn     = $owner_ogrn;
+            $ownerPage->owner_schet    = $owner_schet;
+            $ownerPage->owner_korschet = $owner_korschet;
+            $ownerPage->owner_bank     = $owner_bank;
+            $ownerPage->owner_bikbank  = $owner_bikbank;
+
             $ownerPage->save();
 
             $success = true;

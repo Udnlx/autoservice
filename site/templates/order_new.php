@@ -448,6 +448,33 @@ if ($operator == 'no_operator') {
                 </div>
 
                 <div class="uk-margin-small-top">
+                    <label for="owner_ogrn">ОГРН</label>
+                    <input class="uk-input" id="owner_ogrn" type="text" name="owner_ogrn" placeholder="13 или 15 цифр" autocomplete="off">
+                </div>
+
+                <div class="owner-form-sep">Банковские реквизиты</div>
+
+                <div class="uk-margin-small-top">
+                    <label for="owner_schet">Счёт</label>
+                    <input class="uk-input" id="owner_schet" type="text" name="owner_schet" placeholder="Например: 40702810000000000001" autocomplete="off">
+                </div>
+
+                <div class="uk-margin-small-top">
+                    <label for="owner_korschet">Кор. счёт</label>
+                    <input class="uk-input" id="owner_korschet" type="text" name="owner_korschet" placeholder="Например: 30101810000000000000" autocomplete="off">
+                </div>
+
+                <div class="uk-margin-small-top">
+                    <label for="owner_bank">Банк</label>
+                    <input class="uk-input" id="owner_bank" type="text" name="owner_bank" placeholder="Например: ПАО Сбербанк" autocomplete="off">
+                </div>
+
+                <div class="uk-margin-small-top">
+                    <label for="owner_bikbank">БИК банка</label>
+                    <input class="uk-input" id="owner_bikbank" type="text" name="owner_bikbank" placeholder="9 цифр" autocomplete="off">
+                </div>
+
+                <div class="uk-margin-small-top">
                     <label for="owner_notes">Примечания</label>
                     <textarea class="uk-textarea" id="owner_notes" name="owner_notes" rows="3" placeholder="Особенности, замечания..."></textarea>
                 </div>

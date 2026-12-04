@@ -195,6 +195,16 @@ label {
     color: #374151!important;
     border: 1px solid #d1d5db!important;}
 
+.owner-form-sep {
+    margin: 18px 0 6px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e5e5;
+    font-size: 0.8em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #999;}
+
 
 
 /*Кнопки*/
