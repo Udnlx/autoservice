@@ -53,8 +53,19 @@ if ($operator == 'no_operator') {
 
                 $partPage->of(false);
 
-                // Чистое имя страницы из артикула. При дубле PW сам доклеит -1
-                $partPage->name = $sanitizer->pageName($sanitizer->text($part_sku));
+                // Имя страницы: артикул → наименование → технический запасной вариант.
+                // При дубле PW сам доклеит -1
+                $part_name = $sanitizer->pageName($sanitizer->text($part_sku));
+
+                if ($part_name === '') {
+                    $part_name = $sanitizer->pageName($sanitizer->text($part_title));
+                }
+
+                if ($part_name === '') {
+                    $part_name = 'part-' . date('Ymd-His') . '-' . mt_rand(100, 999);
+                }
+
+                $partPage->name = $part_name;
 
                 $partPage->title                    = $part_title;
                 $partPage->part_sku                 = $part_sku;
