@@ -105,6 +105,14 @@ if ($operator == 'no_operator') {
         }
     }
 
+    // Значение реквизита или прочерк, если поле пустое
+    if (!function_exists('pdfVal')) {
+        function pdfVal($v) {
+            $v = trim((string)$v);
+            return ($v === '') ? '—' : $v;
+        }
+    }
+
     // ---------- Список индексов запчастей, которые НЕ надо печатать ----------
     // Приходит из order_view.php в адресе: &skip=0,3,5
     // Это 0-based позиции в повторителе autoparts в том виде, как они видны оператору.
@@ -186,23 +194,33 @@ if ($operator == 'no_operator') {
 
     // ---------- Клиент: берём напрямую из Page Reference ----------
     // В поле client лежит страница owner (или NullPage, если клиент не задан/удалён).
-    $client_display = '—';
-    $client_phone   = '';
-    $client_email   = '';
-    $client_address = '';
-    $client_company = '';
-    $client_inn     = '';
-    $client_found   = false;
+    $client_display  = '—';
+    $client_phone    = '';
+    $client_email    = '';
+    $client_address  = '';
+    $client_company  = '';
+    $client_inn      = '';
+    $client_ogrn     = '';
+    $client_schet    = '';
+    $client_korschet = '';
+    $client_bank     = '';
+    $client_bikbank  = '';
+    $client_found    = false;
 
     $ownerPage = $orderPage->client;
     if ($ownerPage && $ownerPage->id) {
-        $client_found   = true;
-        $client_display = $ownerPage->title;
-        $client_phone   = $ownerPage->phone;
-        $client_email   = $ownerPage->email;
-        $client_address = $ownerPage->owner_address;
-        $client_company = $ownerPage->owner_company;
-        $client_inn     = $ownerPage->owner_inn;
+        $client_found    = true;
+        $client_display  = $ownerPage->title;
+        $client_phone    = $ownerPage->phone;
+        $client_email    = $ownerPage->email;
+        $client_address  = $ownerPage->owner_address;
+        $client_company  = $ownerPage->owner_company;
+        $client_inn      = $ownerPage->owner_inn;
+        $client_ogrn     = $ownerPage->owner_ogrn;
+        $client_schet    = $ownerPage->owner_schet;
+        $client_korschet = $ownerPage->owner_korschet;
+        $client_bank     = $ownerPage->owner_bank;
+        $client_bikbank  = $ownerPage->owner_bikbank;
     }
 
     $date_priem  = $order_date;
@@ -240,7 +258,7 @@ if ($operator == 'no_operator') {
     .header-table {
         width: 100%;
         border-collapse: collapse;
-        margin-bottom: 10px;
+        margin-bottom: 4px;
     }
     .header-table td {
         vertical-align: top;
@@ -288,6 +306,33 @@ if ($operator == 'no_operator') {
         white-space: nowrap;
     }
 
+    .client-bank-block {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 6px 0 0 0;
+        font-size: 9.5px;
+    }
+    .client-bank-block td {
+        border: 1px solid #c8c8c8;
+        padding: 3px 6px;
+        vertical-align: top;
+        line-height: 1.3;
+    }
+    .client-bank-block td.caption {
+        background: #f2f2f2;
+        font-size: 9px;
+        color: #444;
+        padding: 2px 6px;
+    }
+    .client-bank-block td.lbl {
+        width: 22%;
+        color: #555;
+        white-space: nowrap;
+    }
+    .client-bank-block td.val {
+        width: 28%;
+    }
+
     .works-table {
         width: 100%;
         border-collapse: collapse;
@@ -333,9 +378,9 @@ if ($operator == 'no_operator') {
 
     .qr-img {
         float: left;
-        width: 140px;
-        height: 140px;
-        margin: 0 10px 6px 0;
+        width: 100px;
+        height: 100px;
+        margin: 0 8px 4px 0;
     }
 
     .qr-clear {
@@ -400,10 +445,41 @@ if ($operator == 'no_operator') {
                 if ($client_inn) {
                     $content .= '<p class="company-info"><b>ИНН:</b> ' . htmlspecialchars($client_inn, ENT_QUOTES, 'UTF-8') . '</p>';
                 }
+                if ($client_ogrn) {
+                    $content .= '<p class="company-info"><b>ОГРН:</b> ' . htmlspecialchars($ownerPage->owner_ogrn, ENT_QUOTES, 'UTF-8') . '</p>';
+                }
             }
 
             $content .= '
             </td>
+        </tr>
+    </table>
+    ';
+
+    // Банковские реквизиты заказчика — отдельной полосой под шапкой.
+    // Пустые поля выводятся прочерком, шаблон не меняет высоту.
+    $bank_cell = pdfVal($client_bank);
+    if (trim((string)$client_bikbank) !== '') {
+        $bank_cell = ($client_bank !== '' ? $bank_cell . ', БИК ' : 'БИК ') . trim($client_bikbank);
+    }
+    if ($client_bank === '' && trim((string)$client_bikbank) === '') {
+        $bank_cell = '—';
+    }
+
+    $content .= '
+    <table class="client-bank-block">
+        <tr>
+            <td class="caption" colspan="4">Банковские реквизиты заказчика</td>
+        </tr>
+        <tr>
+            <td class="lbl">Расчётный счёт</td>
+            <td class="val">' . htmlspecialchars(pdfVal($client_schet), ENT_QUOTES, 'UTF-8') . '</td>
+            <td class="lbl">Корр. счёт</td>
+            <td class="val">' . htmlspecialchars(pdfVal($client_korschet), ENT_QUOTES, 'UTF-8') . '</td>
+        </tr>
+        <tr>
+            <td class="lbl">Банк</td>
+            <td class="val" colspan="3">' . htmlspecialchars($bank_cell, ENT_QUOTES, 'UTF-8') . '</td>
         </tr>
     </table>
 

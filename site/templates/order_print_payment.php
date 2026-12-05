@@ -106,6 +106,14 @@ if ($operator == 'no_operator') {
         }
     }
 
+    // Значение реквизита или прочерк, если поле пустое
+    if (!function_exists('pdfVal')) {
+        function pdfVal($v) {
+            $v = trim((string)$v);
+            return ($v === '') ? '—' : $v;
+        }
+    }
+
     // ---------- Исключаемые запчасти (галочка «в печать») ----------
     $skip_parts = [];
     $skip_raw   = $input->get->string('skip');
@@ -166,29 +174,54 @@ if ($operator == 'no_operator') {
 
     $company = $input->get->string('company');
     if ($company == 'turbina_plus') {
-        $company_name    = 'Турбина Плюс';
-        $company_address = 'Люберцы, Октябрьский проспект 259 стр 1';
-        $company_inn     = '502770491281';
-        $company_phone   = '8 985 816-10-10';
+        $company_name     = 'Турбина Плюс';
+        $company_address  = 'Люберцы, Октябрьский проспект 259 стр 1';
+        $company_inn      = '502770491281';
+        $company_phone    = '8 985 816-10-10';
+        $company_schet    = '';
+        $company_korschet = '';
+        $company_bank     = '';
+        $company_bik      = '';
     }
     if ($company == 'center_anticora') {
-        $company_name    = 'Центр антикора';
-        $company_address = 'Люберцы, Октябрьский проспект 259 стр 1';
-        $company_inn     = '502770491281';
-        $company_phone   = '8 985 816-10-10';
+        $company_name     = 'Центр антикора';
+        $company_address  = 'Люберцы, Октябрьский проспект 259 стр 1';
+        $company_inn      = '502770491281';
+        $company_phone    = '8 985 816-10-10';
+        $company_schet    = '';
+        $company_korschet = '';
+        $company_bank     = '';
+        $company_bik      = '';
     }
     if ($company == 'slavova') {
-        $company_name    = 'ИП Славова Анна Юрьевна';
-        $company_address = 'Люберцы, Электрификации 29а кв 35';
-        $company_inn     = '502770491281';
-        $company_phone   = '8 926 140-62-62';
+        $company_name     = 'ИП Славова Анна Юрьевна';
+        $company_address  = 'Люберцы, Электрификации 29а кв 35';
+        $company_inn      = '502770491281';
+        $company_phone    = '8 926 140-62-62';
+        $company_schet    = '';
+        $company_korschet = '';
+        $company_bank     = '';
+        $company_bik      = '';
     }
 
     // ---------- Покупатель ----------
-    $client_display = '';
+    $client_display  = '';
+    $client_inn      = '';
+    $client_ogrn     = '';
+    $client_schet    = '';
+    $client_korschet = '';
+    $client_bank     = '';
+    $client_bikbank  = '';
+
     $ownerPage = $orderPage->client;
     if ($ownerPage && $ownerPage->id) {
-        $client_display = $ownerPage->title;
+        $client_display  = $ownerPage->title;
+        $client_inn      = $ownerPage->owner_inn;
+        $client_ogrn     = $ownerPage->owner_ogrn;
+        $client_schet    = $ownerPage->owner_schet;
+        $client_korschet = $ownerPage->owner_korschet;
+        $client_bank     = $ownerPage->owner_bank;
+        $client_bikbank  = $ownerPage->owner_bikbank;
     }
     if ($client_display === '') {
         $client_display = '—';
@@ -244,6 +277,12 @@ if ($operator == 'no_operator') {
     .party td { padding: 0; font-size: 12px; vertical-align: top; }
     .party td.p-lbl { width: 15%; white-space: nowrap; }
     .party td.p-val { font-weight: bold; }
+    .party td.p-req {
+        font-size: 11px;
+        font-weight: normal;
+        padding-top: 2px;
+        line-height: 1.35;
+    }
 
     /* ---------- таблица позиций ---------- */
     .items {
@@ -262,11 +301,11 @@ if ($operator == 'no_operator') {
         text-align: center;
     }
     .items td.c-num   { text-align: center; width: 6%; }
-    .items td.c-name  { width: 58%; }
-    .items td.c-qty   { text-align: center; width: 9%; }
+    .items td.c-name  { width: 52%; }
+    .items td.c-qty   { text-align: center; width: 8%; }
     .items td.c-unit  { text-align: center; width: 6%; }
-    .items td.c-price { text-align: right;  width: 9%; }
-    .items td.c-sum   { text-align: right;  width: 12%; }
+    .items td.c-price { text-align: right;  width: 13%; white-space: nowrap; }
+    .items td.c-sum   { text-align: right;  width: 15%; white-space: nowrap; }
 
     /* ---------- итоги под таблицей ---------- */
     .totals { width: 100%; border-collapse: collapse; margin-top: 2px; }
@@ -299,6 +338,11 @@ if ($operator == 'no_operator') {
     $content .= '<p class="rb-label">Получатель:</p>';
     $content .= '<p class="rb-name">' . htmlspecialchars($company_name, ENT_QUOTES, 'UTF-8') . '</p>';
     $content .= '<p class="rb-label">Банковские реквизиты получателя:</p>';
+    $content .= '<p class="rb-req">'
+             . 'р/с ' . htmlspecialchars(pdfVal($company_schet), ENT_QUOTES, 'UTF-8')
+             . ', к/с ' . htmlspecialchars(pdfVal($company_korschet), ENT_QUOTES, 'UTF-8')
+             . ', Банк: ' . htmlspecialchars(pdfVal($company_bank), ENT_QUOTES, 'UTF-8')
+             . ', БИК ' . htmlspecialchars(pdfVal($company_bik), ENT_QUOTES, 'UTF-8') . '</p>';
     $content .= '</td>';
     $content .= '</tr>';
 
@@ -319,10 +363,25 @@ if ($operator == 'no_operator') {
     $content .= '</tr></table>';
 
     // Покупатель
-    $content .= '<table class="party"><tr>';
+    $client_extras = [];
+    if ($client_inn)  $client_extras[]      = 'ИНН ' . htmlspecialchars($client_inn, ENT_QUOTES, 'UTF-8');
+    if ($client_ogrn) $client_extras[]      = 'ОГРН ' . htmlspecialchars($client_ogrn, ENT_QUOTES, 'UTF-8');
+    if ($client_schet) $client_extras[]     = 'р/с ' . htmlspecialchars($client_schet, ENT_QUOTES, 'UTF-8');
+    if ($client_korschet) $client_extras[]  = 'к/с ' . htmlspecialchars($client_korschet, ENT_QUOTES, 'UTF-8');
+    if ($client_bank) $client_extras[]      = 'Банк ' . htmlspecialchars($client_bank, ENT_QUOTES, 'UTF-8');
+    if ($client_bikbank) $client_extras[]   = 'БИК ' . htmlspecialchars($client_bikbank, ENT_QUOTES, 'UTF-8');
+
+    $client_line = htmlspecialchars($client_display, ENT_QUOTES, 'UTF-8');
+    if (!empty($client_extras)) {
+        $client_line .= ', ' . implode(', ', $client_extras);
+    }
+
+    $content .= '<table class="party">';
+    $content .= '<tr>';
     $content .= '<td class="p-lbl">Покупатель<br>(Заказчик):</td>';
-    $content .= '<td class="p-val">' . htmlspecialchars($client_display, ENT_QUOTES, 'UTF-8') . '</td>';
-    $content .= '</tr></table>';
+    $content .= '<td class="p-val">' . $client_line . '</td>';
+    $content .= '</tr>';
+    $content .= '</table>';
 
     $content .= '</td>';
 
@@ -338,11 +397,11 @@ if ($operator == 'no_operator') {
     $content .= '<table class="items">
         <tr>
             <th style="width: 6%;">№</th>
-            <th>Наименование</th>
-            <th style="width: 9%;">Кол-во</th>
+            <th style="width: 52%;">Наименование</th>
+            <th style="width: 8%;">Кол-во</th>
             <th style="width: 6%;">Ед.</th>
-            <th style="width: 9%;">Цена</th>
-            <th style="width: 12%;">Сумма</th>
+            <th style="width: 13%;">Цена</th>
+            <th style="width: 15%;">Сумма</th>
         </tr>';
 
     $total_price = 0;

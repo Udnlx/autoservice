@@ -186,23 +186,33 @@ if ($operator == 'no_operator') {
 
     // ---------- Клиент: берём напрямую из Page Reference ----------
     // В поле client лежит страница owner (или NullPage, если клиент не задан/удалён).
-    $client_display = '—';
-    $client_phone   = '';
-    $client_email   = '';
-    $client_address = '';
-    $client_company = '';
-    $client_inn     = '';
-    $client_found   = false;
+    $client_display  = '—';
+    $client_phone    = '';
+    $client_email    = '';
+    $client_address  = '';
+    $client_company  = '';
+    $client_inn      = '';
+    $client_ogrn     = '';
+    $client_schet    = '';
+    $client_korschet = '';
+    $client_bank     = '';
+    $client_bikbank  = '';
+    $client_found    = false;
 
     $ownerPage = $orderPage->client;
     if ($ownerPage && $ownerPage->id) {
-        $client_found   = true;
-        $client_display = $ownerPage->title;
-        $client_phone   = $ownerPage->phone;
-        $client_email   = $ownerPage->email;
-        $client_address = $ownerPage->owner_address;
-        $client_company = $ownerPage->owner_company;
-        $client_inn     = $ownerPage->owner_inn;
+        $client_found    = true;
+        $client_display  = $ownerPage->title;
+        $client_phone    = $ownerPage->phone;
+        $client_email    = $ownerPage->email;
+        $client_address  = $ownerPage->owner_address;
+        $client_company  = $ownerPage->owner_company;
+        $client_inn      = $ownerPage->owner_inn;
+        $client_ogrn     = $ownerPage->owner_ogrn;
+        $client_schet    = $ownerPage->owner_schet;
+        $client_korschet = $ownerPage->owner_korschet;
+        $client_bank     = $ownerPage->owner_bank;
+        $client_bikbank  = $ownerPage->owner_bikbank;
     }
 
     $date_priem  = $order_date;
@@ -399,6 +409,9 @@ if ($operator == 'no_operator') {
                 }
                 if ($client_inn) {
                     $content .= '<p class="company-info"><b>ИНН:</b> ' . htmlspecialchars($client_inn, ENT_QUOTES, 'UTF-8') . '</p>';
+                }
+                if ($client_ogrn) {
+                    $content .= '<p class="company-info"><b>ОГРН:</b> ' . htmlspecialchars($ownerPage->owner_ogrn, ENT_QUOTES, 'UTF-8') . '</p>';
                 }
             }
 

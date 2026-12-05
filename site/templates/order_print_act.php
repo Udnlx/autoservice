@@ -105,6 +105,14 @@ if ($operator == 'no_operator') {
         }
     }
 
+    // Значение реквизита или прочерк, если поле пустое
+    if (!function_exists('pdfVal')) {
+        function pdfVal($v) {
+            $v = trim((string)$v);
+            return ($v === '') ? '—' : $v;
+        }
+    }
+
     // ---------- Исключаемые запчасти (та же логика, что в заказ-наряде) ----------
     $skip_parts = [];
     $skip_raw   = $input->get->string('skip');
@@ -180,23 +188,33 @@ if ($operator == 'no_operator') {
     }
 
     // ---------- Клиент ----------
-    $client_display = '—';
-    $client_phone   = '';
-    $client_email   = '';
-    $client_address = '';
-    $client_company = '';
-    $client_inn     = '';
-    $client_found   = false;
+    $client_display  = '—';
+    $client_phone    = '';
+    $client_email    = '';
+    $client_address  = '';
+    $client_company  = '';
+    $client_inn      = '';
+    $client_ogrn     = '';
+    $client_schet    = '';
+    $client_korschet = '';
+    $client_bank     = '';
+    $client_bikbank  = '';
+    $client_found    = false;
 
     $ownerPage = $orderPage->client;
     if ($ownerPage && $ownerPage->id) {
-        $client_found   = true;
-        $client_display = $ownerPage->title;
-        $client_phone   = $ownerPage->phone;
-        $client_email   = $ownerPage->email;
-        $client_address = $ownerPage->owner_address;
-        $client_company = $ownerPage->owner_company;
-        $client_inn     = $ownerPage->owner_inn;
+        $client_found    = true;
+        $client_display  = $ownerPage->title;
+        $client_phone    = $ownerPage->phone;
+        $client_email    = $ownerPage->email;
+        $client_address  = $ownerPage->owner_address;
+        $client_company  = $ownerPage->owner_company;
+        $client_inn      = $ownerPage->owner_inn;
+        $client_ogrn     = $ownerPage->owner_ogrn;
+        $client_schet    = $ownerPage->owner_schet;
+        $client_korschet = $ownerPage->owner_korschet;
+        $client_bank     = $ownerPage->owner_bank;
+        $client_bikbank  = $ownerPage->owner_bikbank;
     }
 
     // ---------- Строка «Основание» — заказ-наряд ----------
@@ -228,6 +246,10 @@ if ($operator == 'no_operator') {
     }
     .party-value {
         margin: 0 0 2px 0;
+    }
+    .party-bank {
+        font-size: 10.5px;
+        color: #222;
     }
 
     .works-table {
@@ -318,6 +340,7 @@ if ($operator == 'no_operator') {
         $extras = [];
         if ($client_company) $extras[] = htmlspecialchars($client_company, ENT_QUOTES, 'UTF-8');
         if ($client_inn)     $extras[] = 'ИНН ' . htmlspecialchars($client_inn, ENT_QUOTES, 'UTF-8');
+        if ($client_ogrn)    $extras[] = 'ОГРН ' . htmlspecialchars($client_ogrn, ENT_QUOTES, 'UTF-8');
         if ($client_phone)   $extras[] = 'тел.: ' . htmlspecialchars($client_phone, ENT_QUOTES, 'UTF-8');
         if ($client_address) $extras[] = htmlspecialchars($client_address, ENT_QUOTES, 'UTF-8');
         if (!empty($extras)) {
@@ -325,6 +348,15 @@ if ($operator == 'no_operator') {
         }
     }
     $content .= '</p>';
+
+    // Банковские реквизиты заказчика — второй строкой в том же блоке
+    $content .= '<p class="party-value party-bank">'
+             . 'р/с ' . htmlspecialchars(pdfVal($client_schet), ENT_QUOTES, 'UTF-8')
+             . ', к/с ' . htmlspecialchars(pdfVal($client_korschet), ENT_QUOTES, 'UTF-8')
+             . ', Банк: ' . htmlspecialchars(pdfVal($client_bank), ENT_QUOTES, 'UTF-8')
+             . ', БИК ' . htmlspecialchars(pdfVal($client_bikbank), ENT_QUOTES, 'UTF-8')
+             . '</p>';
+
     $content .= '</div>';
 
     // Основание
