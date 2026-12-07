@@ -1062,110 +1062,68 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-// ФИЛЬТР ПО СТАТУСАМ И ТИПАМ РАБОТ
+// ФИЛЬТР ПО СТАТУСАМ И ТИПАМ РАБОТ — фильтрует сервер, JS только отправляет форму
 document.addEventListener('DOMContentLoaded', function () {
-    const toggleBtn        = document.getElementById('toggle_filter_btn');
-    const filterPanel      = document.getElementById('filter_panel');
-    const statusCheckboxes = document.querySelectorAll('.status-filter-checkbox');
-    const typeCheckboxes   = document.querySelectorAll('.type-filter-checkbox');
-    const orderItems       = document.querySelectorAll('.order-list-item');
-    const countNum         = document.getElementById('orders_visible_count_num');
+    const toggleBtn   = document.getElementById('toggle_filter_btn');
+    const filterPanel = document.getElementById('filter_panel');
+    const searchForm  = document.getElementById('orders_search_form');
 
-    if (!toggleBtn || !filterPanel || !orderItems.length) {
+    // Ключ, под которым браузер запоминает «панель открыта»
+    const PANEL_KEY = 'order_move_filter_open';
+
+    // sessionStorage может быть недоступен (приватный режим, старый браузер) —
+    // тогда просто работаем без запоминания, страница не должна падать
+    function storageGet() {
+        try {
+            return window.sessionStorage.getItem(PANEL_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function storageSet(value) {
+        try {
+            window.sessionStorage.setItem(PANEL_KEY, value);
+        } catch (e) {
+            // молча игнорируем
+        }
+    }
+
+    // --- Восстановление состояния при загрузке ---
+    // Если браузер уже что-то помнит — оно главнее серверного display.
+    // Если не помнит — оставляем как отрисовал сервер.
+    if (filterPanel) {
+        const saved = storageGet();
+
+        if (saved === '1') {
+            filterPanel.style.display = 'block';
+        } else if (saved === '0') {
+            filterPanel.style.display = 'none';
+        }
+
+        // Что бы ни оказалось на экране после восстановления — запоминаем это как факт
+        storageSet(filterPanel.style.display === 'block' ? '1' : '0');
+    }
+
+    // --- Открыть/закрыть панель ---
+    if (toggleBtn && filterPanel) {
+        toggleBtn.addEventListener('click', function () {
+            const hidden = (filterPanel.style.display === 'none' || filterPanel.style.display === '');
+            filterPanel.style.display = hidden ? 'block' : 'none';
+            storageSet(hidden ? '1' : '0');
+        });
+    }
+
+    if (!searchForm) {
         return;
     }
 
-    // Открыть/закрыть панель фильтра
-    toggleBtn.addEventListener('click', function () {
-        if (filterPanel.style.display === 'none') {
-            filterPanel.style.display = 'block';
-        } else {
-            filterPanel.style.display = 'none';
-        }
-    });
-
-    const TOTAL_TYPES = typeCheckboxes.length;   // сколько типов вообще есть в панели
-
-    function applyFilter() {
-        // --- 1. Активные статусы ---
-        const activeStatuses = [];
-        statusCheckboxes.forEach(function (cb) {
-            if (cb.checked) {
-                activeStatuses.push(cb.dataset.status);
-            }
+    // Галочка изменилась — сразу перезапрашиваем страницу с новыми GET-параметрами.
+    // Панель останется открытой: состояние сохранено выше, до отправки формы.
+    searchForm.querySelectorAll('.status-filter-checkbox, .type-filter-checkbox').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            searchForm.submit();
         });
-
-        // --- 2. Активные типы работ ---
-        const activeTypes = [];
-        typeCheckboxes.forEach(function (cb) {
-            if (cb.checked) {
-                activeTypes.push(String(cb.dataset.type));
-            }
-        });
-
-        // Типовой фильтр "спит", пока стоят ВСЕ галочки.
-        // Как только сняли хоть одну — начинает фильтровать.
-        const typeFilterActive = TOTAL_TYPES > 0 && activeTypes.length < TOTAL_TYPES;
-
-        // Сняли вообще все типы — не показываем ничего (как и со статусами)
-        const noTypesAtAll = TOTAL_TYPES > 0 && activeTypes.length === 0;
-
-        let visibleCount = 0;
-
-        orderItems.forEach(function (item) {
-            // --- Статус ---
-            // Если чекбоксов статусов на странице нет — считаем, что статус подходит
-            let statusOK = statusCheckboxes.length === 0;
-
-            activeStatuses.forEach(function (statusClass) {
-                if (item.classList.contains(statusClass)) {
-                    statusOK = true;
-                }
-            });
-
-            // --- Тип работ ---
-            let typeOK = true;
-
-            if (noTypesAtAll) {
-                // Ни одного типа не выбрано — скрываем всё
-                typeOK = false;
-            } else if (typeFilterActive) {
-                // Ищем хотя бы один выбранный тип у карточки
-                typeOK = false;
-
-                activeTypes.forEach(function (tid) {
-                    if (item.classList.contains('has-type-' + tid)) {
-                        typeOK = true;
-                    }
-                });
-            }
-            // иначе (все типы стоят) typeOK остаётся true —
-            // заявки без работ тоже видны, ничего не пропадает
-
-            // --- Итог: карточка видна, только если прошла ОБА фильтра ---
-            const visible = statusOK && typeOK;
-
-            item.style.display = visible ? '' : 'none';
-
-            if (visible) {
-                visibleCount++;
-            }
-        });
-
-        // Пересчитываем счётчик в шапке
-        if (countNum) {
-            countNum.textContent = visibleCount;
-        }
-    }
-
-    statusCheckboxes.forEach(function (cb) {
-        cb.addEventListener('change', applyFilter);
     });
-
-    typeCheckboxes.forEach(function (cb) {
-        cb.addEventListener('change', applyFilter);
-    });
-
-    applyFilter();
 });
 // ФИЛЬТР ПО СТАТУСАМ И ТИПАМ РАБОТ

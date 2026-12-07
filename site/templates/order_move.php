@@ -37,6 +37,33 @@ if ($operator == 'no_operator') {
         }
     }
 
+    // ---------- НАСТРОЙКИ СТРАНИЦЫ ----------
+    $per_page    = 20;   // сколько карточек на одной странице
+    $max_default = 60;   // сколько последних записей берём при заходе без поиска
+
+    // Значение для селектора: всегда в кавычках, чтобы пробелы и запятые не ломали запрос
+    if (!function_exists('orderSelectorQuote')) {
+        function orderSelectorQuote($value) {
+            $value = str_replace(['\\', '"'], '', (string)$value);
+            return '"' . $value . '"';
+        }
+    }
+
+    // Нарезка PageArray по диапазону — нужна в двух ветках пагинации
+    if (!function_exists('orderSlicePages')) {
+        function orderSlicePages($items, $offset, $per_page) {
+            $out = new PageArray();
+            $i = 0;
+            foreach ($items as $it) {
+                if ($i >= $offset && $i < $offset + $per_page) {
+                    $out->add($it);
+                }
+                $i++;
+            }
+            return $out;
+        }
+    }
+
     // --- СПРАВОЧНИК ТИПОВ РАБОТ ---
     // Хардкодим зеркально тому, что уже стоит в HTML селектах на других страницах.
     $work_type_labels = [
@@ -66,6 +93,12 @@ if ($operator == 'no_operator') {
         }
     }
     // --- КАРТА ВСЕХ РАБОТ ИЗ СПРАВОЧНИКА: [название => тип] ---
+
+    // --- ОБРАТНАЯ КАРТА: [тип => [названия работ]] — для фильтра по типам ---
+    $type_titles = [];
+    foreach ($works_catalog as $wtTitle => $wtId) {
+        $type_titles[(int)$wtId][] = $wtTitle;
+    }
 
     $search_client = trim($input->get->text('search_client'));
     $search_auto = trim($input->get->text('search_auto'));
@@ -124,71 +157,217 @@ if ($operator == 'no_operator') {
     $is_search = ($search_client !== '' || $search_auto !== ''
                   || $search_date_from !== '' || $search_date_to !== '');
 
-    if ($date_error !== '') {
-        // Даты заданы с ошибкой — не ищем ничего, сообщение покажем в форме
+    // ---------- ФИЛЬТР ПО СТАТУСАМ И ТИПАМ РАБОТ (GET) ----------
+    // Ключ в GET => подпись, как она лежит в поле status_order
+    $status_labels = [
+        'new'      => 'Новая',
+        'progress' => 'В работе',
+        'waiting'  => 'Ожидает запчасти',
+        'done'     => 'Завершена',
+        'canceled' => 'Отменена',
+    ];
+
+    $default_statuses = ['new', 'progress', 'waiting'];
+    $default_types    = ['1', '2', '3'];
+
+    // flt=1 ставит скрытое поле формы.
+    // Нет параметра — первый заход, берём умолчания.
+    // Есть — доверяем присланному, даже если массивы пустые.
+    $filter_submitted = (bool)$input->get->int('flt');
+
+    if ($filter_submitted) {
+        $statuses = [];
+        foreach ((array)$input->get('status') as $sVal) {
+            $sVal = (string)$sVal;
+            if (isset($status_labels[$sVal])) {
+                $statuses[$sVal] = $sVal;
+            }
+        }
+        $statuses = array_values($statuses);
+
+        $types = [];
+        foreach ((array)$input->get('type') as $tVal) {
+            $tVal = (string)(int)$tVal;
+            if (isset($work_type_labels[(int)$tVal])) {
+                $types[$tVal] = $tVal;
+            }
+        }
+        $types = array_values($types);
+    } else {
+        $statuses = $default_statuses;
+        $types    = $default_types;
+    }
+
+    // Нормализуем порядок, чтобы сравнение с умолчаниями не зависело от порядка галочек
+    sort($statuses);
+    sort($types);
+
+    // Что отмечать в форме
+    $statuses_on = array_flip($statuses);
+    $types_on    = array_flip($types);
+
+    $types_total = count($work_type_labels);
+
+    // Фильтр по типам «спит», пока стоят все галочки — заявки без работ тоже видны
+    $type_filter_active   = (count($types) > 0 && count($types) < $types_total);
+    $no_types_at_all      = (count($types) === 0);
+
+    $status_filter_active = (count($statuses) > 0 && count($statuses) < count($status_labels));
+    $no_statuses_at_all   = (count($statuses) === 0);
+
+    // Галочки не меняли — значит это первый заход с умолчательным фильтром
+    $is_default_filter = ($statuses === $default_statuses && $types === $default_types);
+
+    // Набор целостен? Даты корректны и не сняты все галочки
+    $filter_broken = ($date_error !== '' || $no_statuses_at_all || $no_types_at_all);
+
+    if ($filter_broken) {
+        // Даты с ошибкой или сняты все галочки — показывать нечего
         $selector .= ", id=-1";
-    } elseif ($is_search) {
-        if ($search_client !== '') {
-            $value  = $sanitizer->selectorValue($search_client);
-            $digits = $sanitizer->digits($search_client);
+    } else {
 
-            // ---------- 1. Собираем ID подходящих owner-ов ----------
-            // по имени (фамилия/имя/отчество — всё через title%=)
-            $ownerIds = [];
-            foreach ($pages->find("template=owner, title%=$value") as $ownerItem) {
-                $ownerIds[$ownerItem->id] = true;
-            }
+        if ($is_search) {
+            if ($search_client !== '') {
+                $value  = $sanitizer->selectorValue($search_client);
+                $digits = $sanitizer->digits($search_client);
 
-            // по телефону — как ввёл пользователь
-            foreach ($pages->find("template=owner, phone%=$value") as $ownerItem) {
-                $ownerIds[$ownerItem->id] = true;
-            }
-
-            // если по телефону ничего не нашли и есть хотя бы 3 цифры — пробуем только цифрами
-            if (strlen($digits) >= 3) {
-                foreach ($pages->find("template=owner, phone%=$digits") as $ownerItem) {
+                // ---------- 1. Собираем ID подходящих owner-ов ----------
+                // по имени (фамилия/имя/отчество — всё через title%=)
+                $ownerIds = [];
+                foreach ($pages->find("template=owner, title%=$value") as $ownerItem) {
                     $ownerIds[$ownerItem->id] = true;
                 }
+
+                // по телефону — как ввёл пользователь
+                foreach ($pages->find("template=owner, phone%=$value") as $ownerItem) {
+                    $ownerIds[$ownerItem->id] = true;
+                }
+
+                // если по телефону ничего не нашли и есть хотя бы 3 цифры — пробуем только цифрами
+                if (strlen($digits) >= 3) {
+                    foreach ($pages->find("template=owner, phone%=$digits") as $ownerItem) {
+                        $ownerIds[$ownerItem->id] = true;
+                    }
+                }
+
+                // ---------- 2. Ограничиваем выборку заявок по client=<id>|<id>|... ----------
+                if (count($ownerIds)) {
+                    $selector .= ", client=" . implode('|', array_keys($ownerIds));
+                } else {
+                    $selector .= ", id=-1"; // ни одного подходящего клиента — пустой результат
+                }
+            }
+            if ($search_auto !== '') {
+                $selector .= ", auto%=" . $sanitizer->selectorValue($search_auto);
             }
 
-            // ---------- 2. Ограничиваем выборку заявок по client=<id>|<id>|... ----------
-            if (count($ownerIds)) {
-                $selector .= ", client=" . implode('|', array_keys($ownerIds));
+        }   // конец if ($is_search)
+
+        // ---------- Статусы ----------
+        if ($status_filter_active) {
+            $status_parts = [];
+            foreach ($statuses as $sKey) {
+                $status_parts[] = orderSelectorQuote($status_labels[$sKey]);
+            }
+            $selector .= ", status_order=" . implode('|', $status_parts);
+        }
+
+        // ---------- Типы работ ----------
+        if ($type_filter_active) {
+            $work_names = [];
+            foreach ($types as $tKey) {
+                if (!empty($type_titles[(int)$tKey])) {
+                    foreach ($type_titles[(int)$tKey] as $wName) {
+                        $work_names[] = orderSelectorQuote($wName);
+                    }
+                }
+            }
+            $work_names = array_values(array_unique($work_names));
+
+            if (!empty($work_names)) {
+                $selector .= ", works.work=" . implode('|', $work_names);
             } else {
-                $selector .= ", id=-1"; // ни одного подходящего клиента — пустой результат
+                // У выбранных типов нет ни одной работы в справочнике
+                $selector .= ", id=-1";
             }
         }
-        if ($search_auto !== '') {
-            $selector .= ", auto%=" . $sanitizer->selectorValue($search_auto);
-        }
-    } else {
-        $selector .= ", limit=60";
+
+    }   // конец if ($filter_broken) ... else
+
+    // ---------- ПАГИНАЦИЯ ----------
+    $page_req = (int)$input->get->int('page');
+    if ($page_req < 1) {
+        $page_req = 1;
     }
 
-    $orders_list = $pages->find($selector);
+    $total_found = 0;
+    $total_pages = 1;
+    $page_num    = 1;
+    $orders_list = new PageArray();
 
-    // --- ФИЛЬТР ПО ДИАПАЗОНУ ДАТ ---
-    // date_order — текст в формате дд-мм-гггг, в селекторе он сравнился бы
-    // посимвольно. Поэтому отбираем в PHP по timestamp.
-    if ($date_active) {
-        $filtered = new PageArray();
+    // Первый заход: поиска нет и галочки умолчательные — берём только 60 последних
+    $limit_mode = (!$is_search && $is_default_filter && !$filter_broken);
 
-        foreach ($orders_list as $candidate) {
-            $row_ts = orderParseDate($candidate->date_order);
+    if (!$filter_broken) {
 
-            if ($row_ts === null) {
-                continue;   // дата не разобралась — в диапазон не попадает
+        if ($limit_mode) {
+
+            // База отдаёт максимум 60, режем уже их
+            $all         = $pages->find($selector . ", limit=$max_default");
+            $total_found = count($all);
+            $total_pages = max(1, (int)ceil($total_found / $per_page));
+            $page_num    = ($page_req > $total_pages) ? 1 : $page_req;
+
+            $orders_list = orderSlicePages($all, ($page_num - 1) * $per_page, $per_page);
+
+        } elseif ($date_active) {
+
+            // Диапазон дат считается в PHP — грузим всё, фильтруем, потом режем
+            $all      = $pages->find($selector);
+            $filtered = new PageArray();
+
+            foreach ($all as $candidate) {
+                $row_ts = orderParseDate($candidate->date_order);
+
+                if ($row_ts === null) {
+                    continue;   // дата не разобралась — в диапазон не попадает
+                }
+
+                if ($row_ts < $date_from_ts || $row_ts > $date_to_ts) {
+                    continue;
+                }
+
+                $filtered->add($candidate);
             }
 
-            if ($row_ts < $date_from_ts || $row_ts > $date_to_ts) {
-                continue;
-            }
+            $total_found = count($filtered);
+            $total_pages = max(1, (int)ceil($total_found / $per_page));
+            $page_num    = ($page_req > $total_pages) ? 1 : $page_req;
 
-            $filtered->add($candidate);
+            $orders_list = orderSlicePages($filtered, ($page_num - 1) * $per_page, $per_page);
+
+        } else {
+
+            // Обычный случай: считаем в базе, берём только нужную страницу
+            $total_found = (int)$pages->count($selector);
+            $total_pages = max(1, (int)ceil($total_found / $per_page));
+            $page_num    = ($page_req > $total_pages) ? 1 : $page_req;
+
+            $start       = ($page_num - 1) * $per_page;
+            $orders_list = $pages->find($selector . ", limit=$per_page, start=$start");
         }
-
-        $orders_list = $filtered;
     }
+
+    // ---------- Параметры для ссылок переключателя ----------
+    $pag_query = [
+        'flt'    => 1,
+        'status' => $statuses,
+        'type'   => $types,
+    ];
+    if ($search_client !== '')    $pag_query['search_client']    = $search_client;
+    if ($search_auto !== '')      $pag_query['search_auto']      = $search_auto;
+    if ($search_date_from !== '') $pag_query['search_date_from'] = $search_date_from;
+    if ($search_date_to !== '')   $pag_query['search_date_to']   = $search_date_to;
 
 ?>
 
@@ -211,20 +390,20 @@ if ($operator == 'no_operator') {
                         <div class="order-view-number">Список заказ-нарядов</div>
                         <div class="order-view-subtitle">
                             <?php if ($is_search) { ?>
-                                Результаты поиска: найдено <?php echo count($orders_list); ?>
+                                Результаты поиска: найдено <?php echo (int)$total_found; ?>
+                            <?php } elseif ($limit_mode) { ?>
+                                Последние <?php echo (int)$total_found; ?> записей<?php if ($total_pages > 1) { ?> · страница <?php echo (int)$page_num; ?> из <?php echo (int)$total_pages; ?><?php } ?>
                             <?php } else { ?>
-                                Последние 60 записей
+                                Найдено <?php echo (int)$total_found; ?> записей<?php if ($total_pages > 1) { ?> · страница <?php echo (int)$page_num; ?> из <?php echo (int)$total_pages; ?><?php } ?>
                             <?php } ?>
                         </div>
-                    </div>
-
-                    <div class="order-status-badge">
-                        <span style="margin-right:5px;">По фильтру:</span><span id="orders_visible_count_num"><?php echo count($orders_list); ?></span>
                     </div>
                 </div>
 
                 <!--ФОРМА ПОИСКА-->
                 <form class="uk-flex uk-flex-column uk-margin-small-top" id="orders_search_form" action="" method="get">
+                    <input type="hidden" name="flt" value="1">
+
                     <?php if ($date_error !== '') { ?>
                         <div class="uk-alert-danger uk-margin-small-top" uk-alert>
                             <a class="uk-alert-close" uk-close></a>
@@ -274,7 +453,7 @@ if ($operator == 'no_operator') {
                         </button>
 
                         <!-- ПАНЕЛЬ ФИЛЬТРА -->
-                        <div id="filter_panel" style="display:none; margin-top:10px; padding:12px; background:#f8f8f8; border-radius:4px;">
+                        <div id="filter_panel" style="display:<?php echo (!$is_default_filter) ? 'block' : 'none'; ?>; margin-top:10px; padding:12px; background:#f8f8f8; border-radius:4px;">
                             <div style="display:flex; gap:28px; flex-wrap:wrap;">
 
                                 <!-- КОЛОНКА 1: СТАТУСЫ -->
@@ -282,27 +461,27 @@ if ($operator == 'no_operator') {
                                     <div style="font-weight:600; margin-bottom:8px;">Показывать статусы:</div>
 
                                     <label style="display:block; margin-bottom:6px; cursor:pointer;">
-                                        <input type="checkbox" class="status-filter-checkbox" data-status="status-new" checked>
+                                        <input type="checkbox" class="status-filter-checkbox" name="status[]" value="new" data-status="status-new"<?php echo isset($statuses_on['new']) ? ' checked' : ''; ?>>
                                         Новая
                                     </label>
 
                                     <label style="display:block; margin-bottom:6px; cursor:pointer;">
-                                        <input type="checkbox" class="status-filter-checkbox" data-status="status-progress" checked>
+                                        <input type="checkbox" class="status-filter-checkbox" name="status[]" value="progress" data-status="status-progress"<?php echo isset($statuses_on['progress']) ? ' checked' : ''; ?>>
                                         В работе
                                     </label>
 
                                     <label style="display:block; margin-bottom:6px; cursor:pointer;">
-                                        <input type="checkbox" class="status-filter-checkbox" data-status="status-waiting" checked>
+                                        <input type="checkbox" class="status-filter-checkbox" name="status[]" value="waiting" data-status="status-waiting"<?php echo isset($statuses_on['waiting']) ? ' checked' : ''; ?>>
                                         Ожидает запчасти
                                     </label>
 
                                     <label style="display:block; margin-bottom:6px; cursor:pointer;">
-                                        <input type="checkbox" class="status-filter-checkbox" data-status="status-done">
+                                        <input type="checkbox" class="status-filter-checkbox" name="status[]" value="done" data-status="status-done"<?php echo isset($statuses_on['done']) ? ' checked' : ''; ?>>
                                         Завершена
                                     </label>
 
                                     <label style="display:block; cursor:pointer;">
-                                        <input type="checkbox" class="status-filter-checkbox" data-status="status-canceled">
+                                        <input type="checkbox" class="status-filter-checkbox" name="status[]" value="canceled" data-status="status-canceled"<?php echo isset($statuses_on['canceled']) ? ' checked' : ''; ?>>
                                         Отменена
                                     </label>
                                 </div>
@@ -312,17 +491,17 @@ if ($operator == 'no_operator') {
                                     <div style="font-weight:600; margin-bottom:8px;">Показывать типы работ:</div>
 
                                     <label class="filter-type-label">
-                                        <input type="checkbox" class="type-filter-checkbox" data-type="1" checked>
+                                        <input type="checkbox" class="type-filter-checkbox" name="type[]" value="1" data-type="1"<?php echo isset($types_on['1']) ? ' checked' : ''; ?>>
                                         <span class="order-type-badge type-1">Антикор</span>
                                     </label>
 
                                     <label class="filter-type-label">
-                                        <input type="checkbox" class="type-filter-checkbox" data-type="2" checked>
+                                        <input type="checkbox" class="type-filter-checkbox" name="type[]" value="2" data-type="2"<?php echo isset($types_on['2']) ? ' checked' : ''; ?>>
                                         <span class="order-type-badge type-2">Фильтры</span>
                                     </label>
 
                                     <label class="filter-type-label">
-                                        <input type="checkbox" class="type-filter-checkbox" data-type="3" checked>
+                                        <input type="checkbox" class="type-filter-checkbox" name="type[]" value="3" data-type="3"<?php echo isset($types_on['3']) ? ' checked' : ''; ?>>
                                         <span class="order-type-badge type-3">Турбины</span>
                                     </label>
                                 </div>
@@ -421,6 +600,44 @@ if ($operator == 'no_operator') {
                             <?php } else { ?>
                                 Заявок пока нет
                             <?php } ?>
+                        </div>
+                    <?php } ?>
+
+                    <?php if ($total_pages > 1) { ?>
+                        <?php
+                        // Показываем окно из пяти номеров вокруг текущей страницы
+                        $pg_from = max(1, $page_num - 2);
+                        $pg_to   = min($total_pages, $pg_from + 4);
+                        $pg_from = max(1, $pg_to - 4);
+                        ?>
+                        <div class="orders-pagination uk-flex uk-flex-center uk-flex-middle uk-margin-top" style="gap: 8px; flex-wrap: wrap;">
+
+                            <?php if ($page_num > 1) { ?>
+                                <a class="uk-button uk-button-default" style="margin:0;" href="/zakaz-dvizhenie/?<?php echo orderClean(http_build_query(array_merge($pag_query, ['page' => $page_num - 1]))); ?>">← Назад</a>
+                            <?php } ?>
+
+                            <?php if ($pg_from > 1) { ?>
+                                <a class="uk-button uk-button-default" style="margin:0;" href="/zakaz-dvizhenie/?<?php echo orderClean(http_build_query(array_merge($pag_query, ['page' => 1]))); ?>">1</a>
+                                <?php if ($pg_from > 2) { ?><span style="margin:0 2px;">…</span><?php } ?>
+                            <?php } ?>
+
+                            <?php for ($p = $pg_from; $p <= $pg_to; $p++) { ?>
+                                <?php if ($p === $page_num) { ?>
+                                    <span class="uk-button uk-button-default" style="margin:0; font-weight:700; background:#222; color:#fff; border-color:#222; pointer-events:none;"><?php echo (int)$p; ?></span>
+                                <?php } else { ?>
+                                    <a class="uk-button uk-button-default" style="margin:0;" href="/zakaz-dvizhenie/?<?php echo orderClean(http_build_query(array_merge($pag_query, ['page' => $p]))); ?>"><?php echo (int)$p; ?></a>
+                                <?php } ?>
+                            <?php } ?>
+
+                            <?php if ($pg_to < $total_pages) { ?>
+                                <?php if ($pg_to < $total_pages - 1) { ?><span style="margin:0 2px;">…</span><?php } ?>
+                                <a class="uk-button uk-button-default" style="margin:0;" href="/zakaz-dvizhenie/?<?php echo orderClean(http_build_query(array_merge($pag_query, ['page' => $total_pages]))); ?>"><?php echo (int)$total_pages; ?></a>
+                            <?php } ?>
+
+                            <?php if ($page_num < $total_pages) { ?>
+                                <a class="uk-button uk-button-default" style="margin:0;" href="/zakaz-dvizhenie/?<?php echo orderClean(http_build_query(array_merge($pag_query, ['page' => $page_num + 1]))); ?>">Вперёд →</a>
+                            <?php } ?>
+
                         </div>
                     <?php } ?>
                 </div>
