@@ -670,11 +670,34 @@ if ($operator == 'no_operator') {
 </div>
 
 <script>
-window.ORDER_MASTERS = <?php echo $masters_json_encoded; ?>;
+window.ORDER_MASTERS       = <?php echo $masters_json_encoded; ?>;
+window.ORDER_PRESELECT_PART = <?php echo $input->get->int('preselect_part') ? (int)$input->get->int('preselect_part') : 'null'; ?>;
 </script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // --- Предвыбор запчасти при возврате из справочника ---
+    if (window.ORDER_PRESELECT_PART) {
+        var partSelect = document.getElementById('part_select');
+
+        if (partSelect) {
+            // Ищем опцию по data-id
+            var targetOption = partSelect.querySelector('option[data-id="' + window.ORDER_PRESELECT_PART + '"]');
+
+            if (targetOption) {
+                partSelect.value = targetOption.value;
+
+                // Прокручиваем страницу к блоку запчастей
+                var partLabel = document.querySelector('label[for="part_select"]');
+                var scrollTarget = partLabel || partSelect;
+
+                setTimeout(function () {
+                    scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 150);
+            }
+        }
+    }
 
     var editBtn = document.getElementById('client_edit_btn');
     var modalEl = document.getElementById('client_edit_modal');

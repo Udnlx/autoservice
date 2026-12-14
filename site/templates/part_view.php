@@ -130,7 +130,7 @@ if ($operator == 'no_operator') {
                 <a class="menu-link" href="/zapchasti-spravochnik/<?php echo $from_query; ?>">Справочник запчастей</a>
 
                 <?php if ($from_order) { ?>
-                    <a class="menu-link menu-link-accent" href="/zakaz-prosmotr/?idorder=<?php echo (int)$from_order; ?>">
+                    <a class="menu-link menu-link-accent" href="/zakaz-prosmotr/?idorder=<?php echo (int)$from_order; ?>&preselect_part=<?php echo (int)$part['id']; ?>">
                         ← Вернуться к заказу №<?php echo partClean($from_order_title); ?>
                     </a>
                 <?php } ?>
