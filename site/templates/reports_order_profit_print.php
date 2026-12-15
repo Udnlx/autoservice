@@ -54,11 +54,28 @@ foreach ($pages->find("template=work_item, include=all") as $workPage) {
     }
 }
 
+// --- СПРАВОЧНИК ОПЕРАТОРОВ ---
+// Та же выборка, что на экранной странице: фильтр по operator точный,
+// поэтому принимаем только те значения, что реально есть в справочнике.
+$operators_list = [];
+foreach ($pages->find("template=users_system_item, sort=title") as $opPage) {
+    $opTitle = trim((string)$opPage->title);
+    if ($opTitle !== '') {
+        $operators_list[$opTitle] = $opTitle;
+    }
+}
+
 // --- ВХОДНЫЕ ПАРАМЕТРЫ (те же, что на экранной странице) ---
 $search_client    = trim($input->get->text('search_client'));
 $search_auto      = trim($input->get->text('search_auto'));
 $search_date_from = trim($input->get->text('search_date_from'));
 $search_date_to   = trim($input->get->text('search_date_to'));
+
+// Пришло что-то не из справочника — фильтр по оператору не применяем
+$search_operator  = trim($input->get->text('search_operator'));
+if ($search_operator !== '' && !isset($operators_list[$search_operator])) {
+    $search_operator = '';
+}
 
 $all_statuses = ['Новая', 'В работе', 'Ожидает запчасти', 'Завершена', 'Отменена'];
 
@@ -121,6 +138,13 @@ if ($search_client !== '') {
 
 if ($search_auto !== '') {
     $selector .= ", auto%=" . $sanitizer->selectorValue($search_auto);
+}
+
+// Оператор — текстовое поле, совпадение точное.
+// Кавычки обязательны: в ФИО есть пробелы.
+if ($search_operator !== '') {
+    $operator_value = str_replace(['\\', '"'], '', $search_operator);
+    $selector .= ', operator="' . $operator_value . '"';
 }
 
 if (empty($active_statuses) || empty($active_types)) {
@@ -262,6 +286,9 @@ if ($search_client !== '') {
 }
 if ($search_auto !== '') {
     fputcsv($out, ['Автомобиль', $search_auto], ';');
+}
+if ($search_operator !== '') {
+    fputcsv($out, ['Оператор', $search_operator], ';');
 }
 
 fputcsv($out, ['Найдено заявок', count($rows)], ';');

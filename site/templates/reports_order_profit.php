@@ -88,11 +88,29 @@ if ($operator == 'no_operator') {
         }
     }
 
+    // --- СПРАВОЧНИК ОПЕРАТОРОВ ---
+    // В заявке operator — текстовое поле, поэтому фильтруем по точному
+    // совпадению с title из справочника. Список читаем один раз.
+    $operators_list = [];
+    foreach ($pages->find("template=users_system_item, sort=title") as $opPage) {
+        $opTitle = trim((string)$opPage->title);
+        if ($opTitle !== '') {
+            $operators_list[$opTitle] = $opTitle;
+        }
+    }
+
     // --- ВХОДНЫЕ ПАРАМЕТРЫ ---
     $search_client    = trim($input->get->text('search_client'));
     $search_auto      = trim($input->get->text('search_auto'));
     $search_date_from = trim($input->get->text('search_date_from'));
     $search_date_to   = trim($input->get->text('search_date_to'));
+
+    // Оператор: принимаем только то, что реально есть в справочнике.
+    // Пришло что-то постороннее — считаем, что фильтр не выбран.
+    $search_operator  = trim($input->get->text('search_operator'));
+    if ($search_operator !== '' && !isset($operators_list[$search_operator])) {
+        $search_operator = '';
+    }
 
     // rf=1 — форма была отправлена. Нужен, чтобы отличить «сняли все галочки»
     // от «страница открыта впервые»: иначе снятые статусы вернулись бы к дефолту.
@@ -193,6 +211,13 @@ if ($operator == 'no_operator') {
 
         if ($search_auto !== '') {
             $selector .= ", auto%=" . $sanitizer->selectorValue($search_auto);
+        }
+
+        // Оператор — текстовое поле, совпадение точное.
+        // Кавычки обязательны: в ФИО есть пробелы.
+        if ($search_operator !== '') {
+            $operator_value = str_replace(['\\', '"'], '', $search_operator);
+            $selector .= ', operator="' . $operator_value . '"';
         }
 
         // Нет выбранных статусов или типов — отчёт пуст по определению
@@ -373,7 +398,21 @@ if ($operator == 'no_operator') {
                             <label for="search_auto">Автомобиль</label>
                             <input class="uk-input" id="search_auto" type="text" name="search_auto" value="<?php echo orderClean($search_auto); ?>" placeholder="Введите автомобиль" autocomplete="off">
                         </div>
+                    </div>
 
+                    <div class="uk-margin-small-top">
+                        <label for="search_operator">Оператор</label>
+                        <select class="uk-select" id="search_operator" name="search_operator">
+                            <option value="">— Все операторы —</option>
+                            <?php foreach ($operators_list as $opTitle) { ?>
+                                <option value="<?php echo orderClean($opTitle); ?>"<?php echo ($search_operator === $opTitle) ? ' selected' : ''; ?>>
+                                    <?php echo orderClean($opTitle); ?>
+                                </option>
+                            <?php } ?>
+                        </select>
+                    </div>
+
+                    <div class="order-view-grid uk-margin-small-top">
                         <div>
                             <label for="search_date_from">Дата заказа с <span style="color:#c00;">*</span></label>
                             <input class="uk-input" id="search_date_from" type="date" name="search_date_from" value="<?php echo $date_from_ts ? date('Y-m-d', $date_from_ts) : ''; ?>" required>
