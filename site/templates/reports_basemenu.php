@@ -28,6 +28,7 @@ if ($operator == 'no_operator' || $page_access == false) {
 } else {
     $menu = '
         <a class="uk-margin-small uk-button uk-button-default" href="/otchet-po-zakaz-nariadam/">Отчет по заказ-нарядам</a>
+        <a class="uk-margin-small uk-button uk-button-default" href="/otchet-po-kassam/">Отчет по кассам</a>
         <a class="uk-margin-small uk-button uk-button-default" href="/">На главную</a>
     ';
 ?>
